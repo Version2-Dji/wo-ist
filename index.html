@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wo ist?</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wo ist?">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#eef2ee;--surface:#fff;--ink:#16302b;--muted:#5d726c;--line:#cfdad5;--accent:#1d5fd0;--on:#fff;--ok:#1f8a4c;--warn:#b36b00}
+@media (prefers-color-scheme:dark){:root{--bg:#101a18;--surface:#182623;--ink:#e6f0ec;--muted:#93aaa3;--line:#2b3d39;--accent:#6ea2ff;--on:#0b1a38;--ok:#56c783;--warn:#e0a24a}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+header b{font-size:18px}
+#map{flex:1;min-height:200px}
+#panel{background:var(--surface);border-top:1px solid var(--line);max-height:46%;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav{display:flex;border-bottom:1px solid var(--line)}
+nav button{flex:1;background:none;color:var(--muted);border:0;border-radius:0;padding:10px 4px;font-weight:600}
+nav button.on{color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+section{overflow:auto;padding:12px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:9px 14px;background:var(--accent);color:var(--on);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+li{padding:8px 0;border-top:1px solid var(--line)}li:first-child{border-top:0}
+.muted{color:var(--muted);font-size:14px}.stale{color:var(--warn)}
+.hidden{display:none!important}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.center{max-width:420px;margin:0 auto;padding:20px 16px}
+.err{color:var(--warn);font-weight:600}
+.pin{width:34px;height:34px;border-radius:50%;background:var(--ok);color:#fff;font-weight:700;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.pin.off{background:#7b8a86}
+#toasts{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:1000;display:grid;gap:6px;pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="setup" class="center hidden">
+  <h2>Einrichtung fehlt</h2>
+  <p>Trage in <b>config.js</b> deine Supabase-URL und den Anon-Key ein. Die Schritte stehen in ANLEITUNG.md.</p>
+</div>
+
+<div id="login" class="center hidden">
+  <h2>Wo ist?</h2>
+  <label for="name">Dein Name</label><input id="name" maxlength="24" autocomplete="given-name">
+  <label for="device">Dieses Gerät</label><input id="device" maxlength="24">
+  <label for="code">Gruppencode (wie ein Passwort)</label><input id="code" maxlength="40" autocapitalize="none">
+  <div class="row"><button id="loginBtn">Gruppe öffnen</button></div>
+  <p id="loginErr" class="err hidden"></p>
+</div>
+
+<div id="app" class="hidden">
+  <header><b>Wo ist?</b><span><button id="shareBtn">Standort teilen</button></span></header>
+  <div id="map"></div>
+  <div id="panel">
+    <nav>
+      <button data-tab="karte" class="on">Gruppe</button>
+      <button data-tab="verlauf">Verlauf</button>
+      <button data-tab="orte">Orte</button>
+      <button data-tab="meld">Meldungen</button>
+    </nav>
+    <section id="t-karte">
+      <ul id="members"></ul>
+      <p class="muted" id="shareInfo"></p>
+      <div class="row"><button class="ghost" id="notifyBtn">Meldungen erlauben</button><button class="ghost" id="leaveBtn">Gruppe wechseln</button></div>
+    </section>
+    <section id="t-verlauf" class="hidden">
+      <label for="hPerson">Person</label><select id="hPerson"></select>
+      <label for="hDate">Tag</label><input type="date" id="hDate">
+      <div class="row"><button id="hGo">Route zeigen</button></div>
+      <p class="muted" id="hInfo"></p>
+    </section>
+    <section id="t-orte" class="hidden">
+      <p class="muted">Schiebe die Karte so, dass die Mitte auf dem Ort liegt, und gib einen Namen ein.</p>
+      <label for="pName">Name des Ortes</label><input id="pName" maxlength="30" placeholder="z. B. Zuhause">
+      <label for="pRad">Radius in Metern</label><input id="pRad" type="number" value="150" min="50" max="2000">
+      <div class="row"><button id="pAdd">Ort hier speichern</button></div>
+      <ul id="places" style="margin-top:10px"></ul>
+    </section>
+    <section id="t-meld" class="hidden"><ul id="events"></ul><p class="muted" id="evEmpty">Noch keine Meldungen.</p></section>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
