@@ -7,88 +7,189 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wo ist?">
+<meta name="theme-color" content="#1d5fd0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--bg:#eef2ee;--surface:#fff;--ink:#16302b;--muted:#5d726c;--line:#cfdad5;--accent:#1d5fd0;--on:#fff;--ok:#1f8a4c;--warn:#b36b00}
-@media (prefers-color-scheme:dark){:root{--bg:#101a18;--surface:#182623;--ink:#e6f0ec;--muted:#93aaa3;--line:#2b3d39;--accent:#6ea2ff;--on:#0b1a38;--ok:#56c783;--warn:#e0a24a}}
-*{box-sizing:border-box}
+:root{--bg:#f2f5f3;--surface:#fff;--ink:#14272a;--muted:#617673;--line:#dbe4e0;--accent:#1d5fd0;--on:#fff;--ok:#1f8a4c;--warn:#b36b00;--danger:#c0392b;--shadow:0 6px 24px rgba(16,40,36,.16)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1917;--surface:#18262a;--ink:#e8f1ee;--muted:#93aaa6;--line:#2a3c3f;--accent:#6ea2ff;--on:#0b1a38;--ok:#56c783;--warn:#e0a24a;--danger:#ff7b6b;--shadow:0 6px 24px rgba(0,0,0,.5)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
-header b{font-size:18px}
-#map{flex:1;min-height:200px}
-#panel{background:var(--surface);border-top:1px solid var(--line);max-height:46%;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav{display:flex;border-bottom:1px solid var(--line)}
-nav button{flex:1;background:none;color:var(--muted);border:0;border-radius:0;padding:10px 4px;font-weight:600}
-nav button.on{color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
-section{overflow:auto;padding:12px}
-button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:9px 14px;background:var(--accent);color:var(--on);cursor:pointer}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+.screen{position:fixed;inset:0;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 24px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.wrap{max-width:440px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.brand img{width:44px;height:44px;border-radius:12px}
+h1{font-size:26px;line-height:1.15;margin:0;letter-spacing:-.02em}
+h2{font-size:18px;margin:0 0 4px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 0 8px}
+p{margin:0 0 10px}
+.muted{color:var(--muted);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,40,36,.05)}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 5px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 13px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 16px;background:var(--accent);color:var(--on);cursor:pointer}
+button.block{width:100%;margin-top:14px}
 button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}
-label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-ul{list-style:none;margin:0;padding:0}
-li{padding:8px 0;border-top:1px solid var(--line)}li:first-child{border-top:0}
-.muted{color:var(--muted);font-size:14px}.stale{color:var(--warn)}
+button.danger{background:var(--danger);color:#fff}
+button.link{background:none;color:var(--accent);padding:6px 0;font-weight:600}
+button.sm{padding:7px 11px;font-size:14px;border-radius:10px}
+button:disabled{opacity:.6;cursor:default}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:6px}
+.seg button{flex:1;background:none;color:var(--muted);padding:9px}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(16,40,36,.15)}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.sw button{width:34px;height:34px;padding:0;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line)}
+.sw button.on{box-shadow:0 0 0 3px var(--ink)}
+.msg{margin-top:10px;font-weight:600;color:var(--warn)}.msg.ok{color:var(--ok)}
 .hidden{display:none!important}
-.row{display:flex;gap:8px;align-items:center;margin-top:10px}
-.center{max-width:420px;margin:0 auto;padding:20px 16px}
-.err{color:var(--warn);font-weight:600}
-.pin{width:34px;height:34px;border-radius:50%;background:var(--ok);color:#fff;font-weight:700;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-.pin.off{background:#7b8a86}
-#toasts{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:1000;display:grid;gap:6px;pointer-events:none}
-.toast{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.code{font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;margin:6px 0 12px}
+
+#v-app{position:fixed;inset:0}
+#map{position:absolute;inset:0;bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+#topbar{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:500;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
+#topbar>*{pointer-events:auto}
+.chip{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;box-shadow:var(--shadow);max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fab{width:46px;height:46px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow)}
+.fab.sos{background:var(--danger);color:#fff;border:0;font-weight:800;font-size:13px}
+.fabs{display:flex;gap:10px}
+#shareBtn{position:absolute;z-index:500;left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom,0px) + 14px);display:flex;align-items:center;gap:10px;border-radius:999px;padding:14px 22px;box-shadow:var(--shadow)}
+#shareBtn.shifted{bottom:calc(60px + env(safe-area-inset-bottom,0px) + 14px)}
+#shareBtn .dot{width:10px;height:10px;border-radius:50%;background:#fff;opacity:.5}
+#shareBtn.on{background:var(--ok);color:#fff}
+#shareBtn.on .dot{opacity:1}
+@media (prefers-reduced-motion:no-preference){#shareBtn.on .dot{animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.25}}#sheet{transition:transform .22s ease}button{transition:opacity .15s}}
+#sheet{position:absolute;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:600;max-height:62%;background:var(--surface);border-radius:20px 20px 0 0;box-shadow:var(--shadow);display:flex;flex-direction:column;transform:translateY(110%)}
+#sheet.open{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 0;flex:none}
+#sheet section{overflow:auto;padding:10px 16px 20px;-webkit-overflow-scrolling:touch}
+#tabs{position:absolute;left:0;right:0;bottom:0;z-index:700;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+#tabs button{flex:1;display:grid;justify-items:center;gap:2px;background:none;color:var(--muted);border-radius:0;padding:8px 2px 7px;font-size:11px;font-weight:600}
+#tabs button.on{color:var(--accent)}
+#tabs svg,.fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ul{list-style:none;margin:0;padding:0}
+li.item{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}li.item:first-child{border-top:0}
+.av{width:38px;height:38px;border-radius:50%;color:#fff;font-weight:700;display:grid;place-items:center;flex:none}
+.grow{flex:1;min-width:0}.grow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-block;font-size:11px;font-weight:700;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;color:var(--muted)}
+.stale{color:var(--warn)}.sosrow b{color:var(--danger)}
+.pin{width:36px;height:36px;border-radius:50%;color:#fff;font-weight:700;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.pin.off{opacity:.55}
+#toasts{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:2000;display:grid;gap:6px;pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);padding:11px 14px;border-radius:12px;font-weight:600;box-shadow:var(--shadow)}.toast.sos{background:var(--danger);color:#fff}
+#sosBox{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:20px}
+#sosBox .card{max-width:380px;margin:0}
+.leaflet-container{font:inherit}
 </style>
 </head>
 <body>
-<div id="setup" class="center hidden">
-  <h2>Einrichtung fehlt</h2>
-  <p>Trage in <b>config.js</b> deine Supabase-URL und den Anon-Key ein. Die Schritte stehen in ANLEITUNG.md.</p>
-</div>
+<div id="v-setup" class="screen hidden"><div class="wrap card"><h2>Einrichtung fehlt</h2><p>Trage in <b>config.js</b> die Supabase-Adresse und den Schlüssel ein.</p></div></div>
 
-<div id="login" class="center hidden">
-  <h2>Wo ist?</h2>
-  <label for="name">Dein Name</label><input id="name" maxlength="24" autocomplete="given-name">
-  <label for="device">Dieses Gerät</label><input id="device" maxlength="24">
-  <label for="code">Gruppencode (wie ein Passwort)</label><input id="code" maxlength="40" autocapitalize="none">
-  <div class="row"><button id="loginBtn">Gruppe öffnen</button></div>
-  <p id="loginErr" class="err hidden"></p>
-</div>
+<div id="v-auth" class="screen hidden"><div class="wrap">
+  <div class="brand"><img src="icon.svg" alt=""><div><h1>Wo ist?</h1><div class="muted">Standorte teilen mit Familie und Freunden</div></div></div>
+  <div class="card">
+    <div class="seg"><button id="tabLogin" class="on">Anmelden</button><button id="tabSignup">Registrieren</button></div>
+    <label for="email">E-Mail</label><input id="email" type="email" autocomplete="email" inputmode="email">
+    <label for="password">Passwort</label><input id="password" type="password" autocomplete="current-password" placeholder="mindestens 8 Zeichen">
+    <button id="authBtn" class="block">Anmelden</button>
+    <p id="authMsg" class="msg hidden"></p>
+    <button id="forgot" class="link">Passwort vergessen?</button>
+  </div>
+</div></div>
 
-<div id="app" class="hidden">
-  <header><b>Wo ist?</b><span><button id="shareBtn">Standort teilen</button></span></header>
+<div id="v-recover" class="screen hidden"><div class="wrap card">
+  <h2>Neues Passwort</h2>
+  <label for="newPw">Neues Passwort</label><input id="newPw" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen">
+  <button id="newPwBtn" class="block">Passwort speichern</button><p id="recMsg" class="msg hidden"></p>
+</div></div>
+
+<div id="v-group" class="screen hidden"><div class="wrap">
+  <div class="brand"><img src="icon.svg" alt=""><div><h1>Gruppe wählen</h1><div class="muted" id="whoAmI"></div></div></div>
+  <div class="card">
+    <h2>Mit Einladungscode beitreten</h2>
+    <label for="jCode">Einladungscode</label><input id="jCode" maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="z. B. 3F9A1C7B2E">
+    <label for="jDisp">Dein Anzeigename</label><input id="jDisp" maxlength="24">
+    <label>Deine Farbe</label><div class="sw" id="jSw"></div>
+    <button id="joinBtn" class="block">Beitreten</button><p id="joinMsg" class="msg hidden"></p>
+  </div>
+  <div class="card">
+    <h2>Neue Gruppe erstellen</h2>
+    <label for="gName">Gruppenname</label><input id="gName" maxlength="40" placeholder="z. B. Familie">
+    <label for="gDisp">Dein Anzeigename</label><input id="gDisp" maxlength="24">
+    <label>Deine Farbe</label><div class="sw" id="gSw"></div>
+    <button id="createBtn" class="block">Gruppe erstellen</button><p id="createMsg" class="msg hidden"></p>
+  </div>
+  <button id="logout1" class="link">Abmelden</button>
+</div></div>
+
+<div id="v-app" class="hidden">
   <div id="map"></div>
-  <div id="panel">
-    <nav>
-      <button data-tab="karte" class="on">Gruppe</button>
-      <button data-tab="verlauf">Verlauf</button>
-      <button data-tab="orte">Orte</button>
-      <button data-tab="meld">Meldungen</button>
-    </nav>
-    <section id="t-karte">
-      <ul id="members"></ul>
-      <p class="muted" id="shareInfo"></p>
-      <div class="row"><button class="ghost" id="notifyBtn">Meldungen erlauben</button><button class="ghost" id="leaveBtn">Gruppe wechseln</button></div>
+  <div id="topbar">
+    <div class="chip" id="topName">Wo ist?</div>
+    <div class="fabs">
+      <button class="fab" id="locateBtn" aria-label="Meine Position"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button>
+      <button class="fab sos" id="sosBtn" aria-label="Notruf an die Gruppe">SOS</button>
+    </div>
+  </div>
+  <button id="shareBtn"><span class="dot"></span><span id="shareTxt">Standort teilen</span></button>
+
+  <div id="sheet">
+    <div class="grab"></div>
+    <section id="s-gruppe" class="hidden">
+      <ul id="memList"></ul>
+      <h3>Aktivität</h3>
+      <ul id="events"></ul><p class="muted" id="evEmpty">Noch keine Meldungen.</p>
     </section>
-    <section id="t-verlauf" class="hidden">
+    <section id="s-verlauf" class="hidden">
       <label for="hPerson">Person</label><select id="hPerson"></select>
       <label for="hDate">Tag</label><input type="date" id="hDate">
-      <div class="row"><button id="hGo">Route zeigen</button></div>
-      <p class="muted" id="hInfo"></p>
+      <button id="hGo" class="block">Route zeigen</button>
+      <p class="muted" id="hInfo" style="margin-top:10px"></p>
     </section>
-    <section id="t-orte" class="hidden">
-      <p class="muted">Schiebe die Karte so, dass die Mitte auf dem Ort liegt, und gib einen Namen ein.</p>
+    <section id="s-orte" class="hidden">
+      <p class="muted">Schiebe die Karte, sodass die Mitte auf dem Ort liegt. Dann Namen und Radius angeben.</p>
       <label for="pName">Name des Ortes</label><input id="pName" maxlength="30" placeholder="z. B. Zuhause">
       <label for="pRad">Radius in Metern</label><input id="pRad" type="number" value="150" min="50" max="2000">
-      <div class="row"><button id="pAdd">Ort hier speichern</button></div>
-      <ul id="places" style="margin-top:10px"></ul>
+      <button id="pAdd" class="block">Ort hier speichern</button>
+      <h3>Gespeicherte Orte</h3><ul id="places"></ul>
     </section>
-    <section id="t-meld" class="hidden"><ul id="events"></ul><p class="muted" id="evEmpty">Noch keine Meldungen.</p></section>
+    <section id="s-mehr" class="hidden">
+      <h3>Gruppe</h3>
+      <div class="card"><b id="grpName"></b>
+        <div class="muted">Einladungscode</div><div class="code" id="inviteCode">…</div>
+        <div class="row"><button class="sm" id="inviteShare">Einladung teilen</button><button class="sm ghost" id="inviteNew">Neuer Code</button></div>
+        <p class="muted" style="margin-top:10px">Wer den Code kennt, kann beitreten. Mit „Neuer Code“ wird der alte ungültig.</p></div>
+      <h3>Mein Profil</h3>
+      <div class="card">
+        <label for="pfName" style="margin-top:0">Anzeigename</label><input id="pfName" maxlength="24">
+        <label for="pfDev">Gerät</label><input id="pfDev" maxlength="24">
+        <label>Farbe</label><div class="sw" id="pfSw"></div>
+        <button id="pfSave" class="block">Speichern</button><p id="pfMsg" class="msg hidden"></p>
+      </div>
+      <h3>Konto</h3>
+      <div class="card"><p class="muted" id="acct"></p>
+        <div class="row"><button class="sm ghost" id="notifyBtn">Meldungen erlauben</button><button class="sm ghost" id="leaveBtn">Gruppe verlassen</button><button class="sm ghost" id="logout2">Abmelden</button></div>
+      </div>
+    </section>
   </div>
+
+  <nav id="tabs">
+    <button data-tab="karte" class="on"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Karte</button>
+    <button data-tab="gruppe"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.8c1.8.7 3 2.4 3.4 5.2"/></svg>Gruppe</button>
+    <button data-tab="verlauf"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17c6 0 2-9 8-10.8"/></svg>Verlauf</button>
+    <button data-tab="orte"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Orte</button>
+    <button data-tab="mehr"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Mehr</button>
+  </nav>
 </div>
+
+<div id="sosBox" class="hidden"><div class="card">
+  <h2>Notruf an die Gruppe senden?</h2>
+  <p class="muted">Alle Mitglieder bekommen eine SOS-Meldung mit deiner aktuellen Position. Bei Gefahr rufe zuerst den Notruf 112.</p>
+  <div class="row"><button class="danger" id="sosYes">SOS senden</button><button class="ghost" id="sosNo">Abbrechen</button></div>
+</div></div>
 <div id="toasts"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
