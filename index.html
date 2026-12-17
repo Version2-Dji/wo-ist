@@ -83,6 +83,7 @@ li.item{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px s
 #sosBox{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:20px}
 #sosBox .card{max-width:380px;margin:0}
 .leaflet-container{font:inherit}
+.mono{font:600 13px ui-monospace,Menlo,Consolas,monospace;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin:4px 0 8px}
 </style>
 </head>
 <body>
@@ -169,6 +170,19 @@ li.item{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px s
         <label>Farbe</label><div class="sw" id="pfSw"></div>
         <button id="pfSave" class="block">Speichern</button><p id="pfMsg" class="msg hidden"></p>
       </div>
+      <h3>Teilen im Hintergrund</h3>
+      <div class="card">
+        <p class="muted">Mit einem Kurzbefehl (iPhone, iPad) oder einer Automatisierungs-App (Android) sendet dein Gerät den Standort auch bei geschlossener App. Jedes Gerät bekommt einen eigenen Schlüssel.</p>
+        <label for="keyLabel" style="margin-top:0">Gerätename</label><input id="keyLabel" maxlength="30" placeholder="z. B. iPad">
+        <button id="keyCreate" class="block">Schlüssel erstellen</button>
+        <div id="keyBox" class="hidden" style="margin-top:14px">
+          <p class="msg ok">Schlüssel erstellt. Kopiere jetzt alle drei Werte, der Schlüssel wird nur einmal angezeigt.</p>
+          <div class="muted">1. Schlüssel (p_key)</div><div class="mono" id="keyVal"></div><button class="sm ghost" data-copy="keyVal">Kopieren</button>
+          <div class="muted" style="margin-top:10px">2. Adresse (URL)</div><div class="mono" id="urlVal"></div><button class="sm ghost" data-copy="urlVal">Kopieren</button>
+          <div class="muted" style="margin-top:10px">3. Header „apikey“</div><div class="mono" id="apiVal"></div><button class="sm ghost" data-copy="apiVal">Kopieren</button>
+        </div>
+        <h3>Aktive Schlüssel</h3><ul id="keyList"></ul>
+      </div>
       <h3>Konto</h3>
       <div class="card"><p class="muted" id="acct"></p>
         <div class="row"><button class="sm ghost" id="notifyBtn">Meldungen erlauben</button><button class="sm ghost" id="leaveBtn">Gruppe verlassen</button><button class="sm ghost" id="logout2">Abmelden</button></div>
@@ -194,7 +208,7 @@ li.item{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px s
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
