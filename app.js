@@ -24,6 +24,8 @@ function errText(e){var m=String(e&&e.message||e||'').toLowerCase();
   if(m.indexOf('invalid_code')>-1)return 'Dieser Einladungscode ist ungültig.';
   if(m.indexOf('already_member')>-1)return 'Du bist schon in einer Gruppe.';
   if(m.indexOf('invalid_input')>-1)return 'Bitte alle Felder ausfüllen.';
+  if(m.indexOf('too_many')>-1)return 'Du hast schon 10 Schlüssel. Widerrufe zuerst einen alten.';
+  if(m.indexOf('no_group')>-1)return 'Du bist in keiner Gruppe.';
   if(m.indexOf('rate limit')>-1)return 'Zu viele Versuche. Bitte warte einen Moment.';
   if(m.indexOf('failed to fetch')>-1||m.indexOf('load failed')>-1)return 'Keine Verbindung. Prüfe dein Internet.';
   return 'Fehler: '+(e&&e.message||e)}
@@ -109,7 +111,7 @@ function enterApp(){
   started=true;view('app');initMap();
   $('pfName').value=mem.display_name;$('pfDev').value=mem.device||defaultDevice();picks.pfSw=mem.color;swatches('pfSw');
   sb.from('groups').select('*').eq('id',mem.group_id).maybeSingle().then(function(r){grp=r.data;renderGroup()});
-  loadMembers();loadPositions();loadPlaces();loadEvents();subscribe();
+  loadMembers();loadPositions();loadPlaces();loadEvents();loadKeys();subscribe();
   if(!tick)tick=setInterval(onTick,30000);
   setTab(null);
 }
@@ -275,10 +277,38 @@ function showRoute(){
   });
 }
 
+/* Schlüssel für Kurzbefehle */
+function loadKeys(){
+  sb.from('device_keys').select('id,label,created_at,last_used').order('created_at').then(function(r){
+    var ul=$('keyList');ul.textContent='';
+    if(!r.data||!r.data.length){var e=document.createElement('li');e.className='muted';e.textContent='Noch kein Schlüssel.';ul.appendChild(e);return}
+    r.data.forEach(function(k){
+      var li=document.createElement('li');li.className='item';var g=document.createElement('div');g.className='grow';
+      g.innerHTML='<b>'+esc(k.label)+'</b><span class="muted">'+(k.last_used?'zuletzt genutzt '+ago(k.last_used):'noch nie genutzt')+'</span>';
+      var b=document.createElement('button');b.className='sm ghost';b.textContent='Widerrufen';
+      confirmTap(b,'Sicher?',function(){sb.from('device_keys').delete().eq('id',k.id).then(loadKeys)});
+      li.appendChild(g);li.appendChild(b);ul.appendChild(li)});
+  });
+}
+function createKey(){
+  busy('keyCreate',true);
+  sb.rpc('create_device_key',{p_label:$('keyLabel').value.trim()||defaultDevice()}).then(function(r){
+    busy('keyCreate',false);
+    if(r.error){toast(errText(r.error));return}
+    $('keyVal').textContent=r.data;$('urlVal').textContent=cfg.SUPABASE_URL+'/rest/v1/rpc/report_position';$('apiVal').textContent=cfg.SUPABASE_ANON_KEY;
+    show('keyBox',true);loadKeys();
+  });
+}
+
 /* Tabs */
 function setTab(t){
   if(t===tab)t=null;if(t==='karte')t=null;
   tab=t;
+  $('keyCreate').onclick=createKey;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'),function(b){b.onclick=function(){
+    var t=$(b.dataset.copy).textContent;
+    if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast('Kopiert.')},function(){toast('Kopieren nicht möglich. Markiere den Text von Hand.')});
+    else toast('Kopieren nicht möglich. Markiere den Text von Hand.')}});
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.dataset.tab===(t||'karte'))});
   ['gruppe','verlauf','orte','mehr'].forEach(function(n){show('s-'+n,n===t)});
   $('sheet').classList.toggle('open',!!t);
